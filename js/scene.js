@@ -163,9 +163,9 @@
   }
 
   /* ---- the run ---- */
-  const metres = (w, h) => Math.min(w / 18, h / 28);
+  const metres = (w, h, piste) => Math.min(w / 18, h / 28) / ({ red: 1.07, black: 1.15 }[piste] || 1);   // a wider view on the faster runs
   function run(ctx, W, H, dpr, g, fx, calm) {
-    const s = metres(W, H), { me } = g, HALF = Sim.HALF, ox = W / 2 - fx.camX * s, oy = H * .37 - me.y * s, X = x => ox + x * s, Y = y => oy + y * s;
+    const s = metres(W, H, g.piste), { me } = g, HALF = Sim.HALF, ox = W / 2 - fx.camX * s, oy = H * .37 - me.y * s, X = x => ox + x * s, Y = y => oy + y * s;
     const top = (-oy) / s, bottom = (H - oy) / s, left = -ox / s, right = (W - ox) / s;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (fx.shake > 0 && !calm) ctx.translate((Math.random() - .5) * fx.shake * 14, (Math.random() - .5) * fx.shake * 14);
@@ -178,6 +178,13 @@
     for (let r = Math.floor(top / 3); r < bottom / 3; r++) for (let k = Math.floor(left / 5) ; k < right / 5; k++) {
       const a = hash(r, k); if (a > .55) continue; const x = X((k + hash(k, r)) * 5), y = Y((r + hash(r + 9, k)) * 3), w = (.5 + a * 2) * s;
       ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x, y - w * .35, x + w, y); ctx.strokeStyle = a < .28 ? '#ece6f4' : '#f6e9e2'; ctx.lineWidth = .13 * s; ctx.stroke();
+    }
+    // ice
+    for (const k of g.ice) if (k.y + k.ry > top && k.y - k.ry < bottom) {
+      const edge = f => { ctx.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, q = f * (1 + Math.sin(a * 3 + k.look) * .05 + Math.sin(a * 5 + k.look * 2) * .035); ctx.lineTo(X(k.x + Math.cos(a) * k.rx * q), Y(k.y + Math.sin(a) * k.ry * q)); } ctx.closePath(); };
+      edge(1.07); ctx.fillStyle = '#6db9e3'; ctx.fill(); edge(1); ctx.fillStyle = '#a5dcf4'; ctx.fill(); ctx.save(); ctx.clip();
+      for (const [dx, w, c] of [[-.75, .42, '#d3f0fb'], [.05, .16, '#d3f0fb'], [.55, .3, '#8ccdec']]) shape(ctx, c, [[X(k.x + (dx + .5) * k.rx), Y(k.y - k.ry * 1.2)], [X(k.x + (dx + .5 + w) * k.rx), Y(k.y - k.ry * 1.2)], [X(k.x + (dx - .5 + w) * k.rx), Y(k.y + k.ry * 1.2)], [X(k.x + (dx - .5) * k.rx), Y(k.y + k.ry * 1.2)]]);
+      ctx.restore();
     }
     // tracks
     for (const d of [-.24, .24]) { ctx.beginPath(); let pen = false; for (const p of fx.trail) { if (p.gap) { pen = false; continue; } const x = X(p.x + d * p.c), y = Y(p.y); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } ctx.strokeStyle = '#cfc8ea'; ctx.lineWidth = .13 * s; ctx.lineJoin = 'round'; ctx.stroke(); }
@@ -243,24 +250,24 @@
   }
 
   /* ---- the poster behind the menu ---- */
-  function poster(ctx, W, H) {
-    const u = Math.min(W * 1.15, H * 1.5) / 100, sky = ctx.createLinearGradient(0, 0, 0, H * .75); sky.addColorStop(0, '#f2614a'); sky.addColorStop(1, '#ffcf8f'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  function poster(ctx, W, H, title = 0) {   // everything stands below the title
+    const D = H - title, Y = f => title + D * f, u = Math.min(W * 1.15, D * 1.5) / 100, sky = ctx.createLinearGradient(0, 0, 0, Y(.75)); sky.addColorStop(0, '#f2614a'); sky.addColorStop(1, '#ffcf8f'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     const ridge = (col, base, amp, seed, snow) => {
       const n = Math.max(5, Math.round(W / (amp * 1.5))), P = [[-10, H]]; for (let i = 0; i <= n * 2; i++) P.push([i / (n * 2) * W, base - (i % 2 ? amp * (.55 + hash(i, seed) * .45) : amp * hash(i, seed) * .25)]); P.push([W + 10, H]); shape(ctx, col, P);
       if (snow) for (let i = 1; i < n * 2; i += 2) { const p = P[i + 1], a = P[i], b = P[i + 2], m = (q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; shape(ctx, snow[1], [p, m(b, .5), m(b, .32).map((v, k) => k ? v + amp * .12 : v - amp * .1), [p[0] + amp * .03, p[1] + amp * .5]]); shape(ctx, snow[0], [p, [p[0] + amp * .03, p[1] + amp * .5], m(a, .34).map((v, k) => k ? v + amp * .12 : v + amp * .08), m(a, .55)]); }
     };
-    oval(ctx, '#ffe9b0', W * .2, H * .3, u * 8);
-    ridge('#d9707c', H * .58, H * .3, 3, ['#ffe6d2', '#f2a79c']); ridge('#8f4a86', H * .66, H * .2, 8, ['#ffd9cf', '#c582a8']);
-    const slope = [[-10, H * .56], [W * .3, H * .5, W * .62, H * .62], [W * .85, H * .7, W + 10, H * .6], [W + 10, H + 10], [-10, H + 10]];
+    oval(ctx, '#ffe9b0', W * .2, Y(.3), u * 8);
+    ridge('#d9707c', Y(.58), D * .3, 3, ['#ffe6d2', '#f2a79c']); ridge('#8f4a86', Y(.66), D * .2, 8, ['#ffd9cf', '#c582a8']);
+    const slope = [[-10, Y(.56)], [W * .3, Y(.5), W * .62, Y(.62)], [W * .85, Y(.7), W + 10, Y(.6)], [W + 10, H + 10], [-10, H + 10]];
     shape(ctx, '#fff6ee', slope); ctx.save(); shape(ctx, null, slope); ctx.clip();
-    shape(ctx, '#d9d2f0', [[W * .62, H * .6], [W * .5, H * .75, W * .8, H], [W + 20, H + 20], [W + 20, H * .55]]);
-    shape(ctx, '#c3b9e6', [[W * .86, H * .62], [W * .8, H * .8, W * 1.02, H], [W + 20, H * .6]]); ctx.restore();
+    shape(ctx, '#d9d2f0', [[W * .62, Y(.6)], [W * .5, Y(.75), W * .8, H], [W + 20, H + 20], [W + 20, Y(.55)]]);
+    shape(ctx, '#c3b9e6', [[W * .86, Y(.62)], [W * .8, Y(.8), W * 1.02, H], [W + 20, Y(.6)]]); ctx.restore();
     const put = (x, y, k, draw) => { ctx.save(); ctx.translate(x, y); ctx.scale(k * u, k * u); draw(ctx); ctx.restore(); };
-    for (let i = 0; i < 9; i++) put(W * (.02 + i * .043), H * (.565 - Math.sin(i * .35) * .025), 1.4 + hash(i, 4), c => tree(c, i % 4));
-    put(W * .95, H * .72, 4.6, c => tree(c, 1)); put(W * .05, H * .74, 4.2, c => tree(c, 2));
-    const sx = W * .36, sy = H * .84;
-    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx + d * u * 1.6, sy - u); ctx.bezierCurveTo(sx - u * 16, sy - u * 9, W * .6, H * .76, W * .62 + d * u, H * .6); ctx.strokeStyle = '#c9bfe8'; ctx.lineWidth = u * .7; ctx.stroke(); }
-    put(W * .67, H * .76, 7.4, c => yeti(c, { t: .1, mode: 'run' }));
+    for (let i = 0; i < 9; i++) put(W * (.02 + i * .043), Y(.565 - Math.sin(i * .35) * .025), 1.4 + hash(i, 4), c => tree(c, i % 4));
+    put(W * .95, Y(.72), 4.6, c => tree(c, 1)); put(W * .05, Y(.74), 4.2, c => tree(c, 2));
+    const sx = W * .36, sy = Y(.84);
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx + d * u * 1.6, sy - u); ctx.bezierCurveTo(sx - u * 16, sy - u * 9, W * .6, Y(.76), W * .62 + d * u, Y(.6)); ctx.strokeStyle = '#c9bfe8'; ctx.lineWidth = u * .7; ctx.stroke(); }
+    put(W * .67, Y(.76), 7.4, c => yeti(c, { t: .1, mode: 'run' }));
     for (let i = 0; i < 16; i++) oval(ctx, '#fff', sx + u * (3 + hash(i, 1) * 9), sy - u * hash(i, 2) * 6, u * (.4 + hash(i, 3) * 1.1));
     put(sx, sy, 6, c => skier(c, { h: -.75, t: 1 }));
   }

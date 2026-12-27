@@ -6,19 +6,22 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:var(--ink);color:var(--ink);font:500 17px/1.45 Barlow,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:var(--snow);color:var(--ink);font:500 17px/1.45 Barlow,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 h1,h2,p,dl,dd{margin:0}
 h1,h2{font-family:"Titan One",Impact,sans-serif;font-weight:400;line-height:1.05}
-#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:calc(100% + var(--extra,0px));touch-action:none}
 button{font:700 17px/1.2 Barlow,system-ui,sans-serif;color:var(--ink);min-height:44px;padding:8px 18px;border:0;border-radius:10px;background:#e7e0f3;cursor:pointer;touch-action:manipulation}
 .go{background:var(--red);color:#fff;font-size:20px;min-height:54px;padding:10px 28px}
 @media(hover:hover){button:hover{filter:brightness(1.06)}}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
 
 /* menu */
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto;padding:calc(var(--t) + clamp(18px,5vh,48px)) 0 0}
-#menu h1{flex:none;padding:0 max(20px,var(--l));text-align:center;font-size:clamp(48px,13vw,92px);color:var(--snow);text-shadow:0 4px 0 var(--ink)}
-#setup{flex:none;margin-top:clamp(150px,34vh,420px);display:grid;gap:14px;padding:20px max(20px,var(--r),calc((100vw - 560px)/2)) calc(20px + var(--b) + var(--bar,0px)) max(20px,var(--l),calc((100vw - 560px)/2));background:var(--snow)}
+#inset{position:fixed;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden}
+#menu{position:fixed;inset:0 0 calc(-1*var(--extra,0px));display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:none;background:var(--snow)}
+#hero{position:relative;flex:1 0 calc(var(--t) + 290px)}
+#poster{position:absolute;inset:0;width:100%;height:100%}
+#menu h1{position:absolute;left:0;right:0;top:calc(var(--t) + clamp(10px,2.5vh,32px));text-align:center;font-size:clamp(46px,13vw,92px);color:var(--snow);text-shadow:0 4px 0 var(--ink)}
+#setup{flex:none;display:grid;gap:12px;padding:16px max(20px,var(--r),calc((100vw - 560px)/2)) calc(14px + var(--b) + var(--bar,0px)) max(20px,var(--l),calc((100vw - 560px)/2))}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px;font-weight:700}
 .opts{display:flex;gap:8px}.opts label{position:relative;flex:1}
 .opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -26,16 +29,17 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px;font-wei
 .opts input:checked+span{background:var(--c,var(--ink));color:#fff}
 .opts input:focus-visible+span{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
 .blue{--c:#1f6fd6}.red{--c:#d92a24}.black{--c:#231a2e}
-#about{min-height:4.35em}.soft{color:var(--soft);font-size:15px}
+#about{min-height:5.8em}.soft{color:var(--soft);font-size:15px}
 @media(orientation:landscape) and (min-width:640px){
-  #menu{flex-direction:row;justify-content:flex-end;padding:0}
-  #menu h1{position:fixed;left:calc(var(--l) + 4vw);top:calc(var(--t) + 5vh);padding:0;text-align:left;font-size:clamp(44px,8vw,104px)}
-  #setup{margin:0;width:min(400px,46vw);min-height:100%;height:max-content;align-content:center;padding:24px calc(24px + var(--r)) calc(24px + var(--b) + var(--bar,0px)) 24px}
+  #menu{flex-direction:row}
+  #hero{position:sticky;top:0;flex:1 1 0;height:100%}
+  #menu h1{left:calc(var(--l) + 4vw);right:0;top:calc(var(--t) + 4vh);text-align:left;font-size:clamp(44px,7vw,100px)}
+  #setup{width:min(400px,46vw);min-height:100%;height:max-content;align-content:center;padding:24px calc(24px + var(--r)) calc(24px + var(--b) + var(--bar,0px)) 24px}
 }
 @media(orientation:landscape) and (max-height:480px){#setup{gap:9px;padding-top:12px}.opts span{min-height:44px}#about{font-size:15px}.go{min-height:46px}}
 
 /* run */
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0 0 calc(-1*var(--extra,0px));pointer-events:none}
 #clock,#tools{position:absolute;top:calc(var(--t) + 10px)}
 #clock{left:calc(var(--l) + 10px);padding:5px 14px 6px;border-radius:10px;background:var(--ink);color:#fff;font-size:15px;line-height:1.25;font-variant-numeric:tabular-nums}
 #clock b{display:block;font-size:22px;line-height:1.1}
@@ -47,14 +51,14 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px;font-wei
 #hud #tuck.on{background:var(--red)}
 @media(pointer:coarse){#hud #tuck{display:block}}
 
-#veil{position:fixed;inset:0;display:grid;place-items:center;padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) calc(16px + var(--l));background:rgba(43,23,69,.55);overflow:auto}
+#veil{position:fixed;inset:0 0 calc(-1*var(--extra,0px));display:grid;place-items:center;padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) calc(16px + var(--l));background:rgba(43,23,69,.55);overflow:auto}
 #card{width:min(100%,420px);display:grid;gap:14px;padding:26px 24px 24px;border-radius:18px;background:var(--snow)}
 #card h2{font-size:clamp(30px,8vw,40px)}
 #facts{display:grid}#facts div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #dcd2ea}#facts dd{font-weight:700;font-variant-numeric:tabular-nums}
 #facts:empty{display:none}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts button{flex:1 1 auto}
 
-#install{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px calc(12px + var(--r)) calc(10px + var(--b)) calc(12px + var(--l));background:var(--ink);color:#fff;font-size:15px;line-height:1.3}
+#install{position:fixed;left:0;right:0;bottom:calc(-1*var(--extra,0px));display:flex;align-items:center;gap:12px;padding:10px calc(12px + var(--r)) calc(10px + var(--b)) calc(12px + var(--l));background:var(--ink);color:#fff;font-size:15px;line-height:1.3}
 #install img{width:40px;height:40px;border-radius:9px}#install span{flex:1}
 #installGo{background:var(--red);color:#fff}#installX{background:none;color:#fff;font-size:22px;width:44px;padding:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

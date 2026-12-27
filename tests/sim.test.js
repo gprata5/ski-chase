@@ -39,3 +39,15 @@ test('the yeti stops for a snowman, and catches anyone who stands still', () => 
   const g = still(Sim.create()); run(g, 9, {}); assert.ok(g.yeti.awake); g.things = [{ kind: 'snowman', x: g.yeti.x, y: g.yeti.y + 3, r: .8, broken: 0 }]; assert.ok(run(g, 1, {}).includes('snack'));
   run(g, 15, { brake: true, left: true }); assert.equal(g.state, 'caught');
 });
+test('runs get steeper, with fewer novices and more ice', () => {
+  const count = (piste, f) => seeds.reduce((n, s) => n + f(Sim.mountain('chase', piste, s)), 0), novices = m => m.things.filter(o => o.kind === 'novice').length;
+  assert.ok(count('blue', novices) > count('red', novices) && count('red', novices) > count('black', novices) && count('black', novices) > 0);
+  assert.equal(count('blue', m => m.ice.length), 0); assert.ok(count('red', m => m.ice.length) > 0 && count('black', m => m.ice.length) > 2 * count('red', m => m.ice.length));
+  for (const s of seeds) for (const k of Sim.mountain('chase', 'red', s).ice) assert.ok(Math.abs(k.x) > Sim.HALF / 2, 'red ice stays at the edges');
+  const speed = piste => { const g = still(Sim.create({ piste })); g.ice = []; run(g, 5, {}); return g.me.v; };
+  assert.ok(speed('red') > speed('blue') + 2 && speed('black') > speed('red') + 2);
+});
+test('you cannot turn or brake on ice', () => {
+  const go = (ice, input) => { const g = still(Sim.create({ piste: 'black' })); g.ice = ice ? [{ x: 0, y: 60, rx: 15, ry: 60 }] : []; run(g, 2, {}); run(g, .6, input); return g.me; };
+  assert.ok(Math.abs(go(true, { left: true }).x) < Math.abs(go(false, { left: true }).x) / 2); assert.ok(go(true, { brake: true }).v > go(false, { brake: true }).v + 4);
+});

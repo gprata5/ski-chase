@@ -1,6 +1,6 @@
 /* Matt's birthday present, over the top of the menu until it is unwrapped */
 html:not(.gifting) #gift{display:none}
-#gift{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3vh,28px);padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(24px + var(--b)) calc(16px + var(--l));overflow:hidden;background:linear-gradient(#f2614a,#ffcf8f 72%);transition:opacity .7s}
+#gift{position:fixed;inset:0 0 calc(-1*var(--extra,0px));z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3vh,28px);padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(24px + var(--b)) calc(16px + var(--l));overflow:hidden;background:linear-gradient(#f2614a,#ffcf8f 72%);transition:opacity .7s}
 #gift.bye{opacity:0;pointer-events:none}
 #gift::before{content:"";position:absolute;left:-20%;right:-20%;bottom:-12vh;height:46vh;border-radius:50% 50% 0 0/38% 38% 0 0;background:var(--snow)}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

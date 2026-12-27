@@ -5,7 +5,15 @@ A skiing game for the browser. Ski to the bottom of the mountain before the yeti
 - **Yeti chase:** dodge the trees, rocks, snowmen and novice skiers on the way down.
 - **Slalom:** the same chase, with red and blue gates to ski through.
 
-Each has a blue, red and black piste. They get longer, busier and faster, and every run is a new mountain.
+Every run is a new mountain, on one of three pistes:
+
+| Piste | Length | Speed | Ice | Novices |
+| --- | --- | --- | --- | --- |
+| Blue | 900 m | Gentle | None | Lots |
+| Red | 1,300 m | Faster | A little, at the edges | Some |
+| Black | 1,700 m | Fastest | Much more, anywhere | Very few |
+
+Trees and rocks also get closer together, and slalom gates get narrower.
 
 It is a 40th birthday present for Matt, so it opens gift-wrapped. **Wrap the present up again** on the menu brings the wrapping back.
 
@@ -27,6 +35,7 @@ On a hosted site, the game is stored on your device the first time you open it, 
 - Trees, rocks and novices knock you over. A snowman only slows you down.
 - The yeti can't resist a snowman. Lead him past one and he stops to eat it.
 - Ramps throw you clear of the rocks behind them, but not over trees.
+- You can't turn or brake on ice, so line yourself up before you reach it.
 - Turning costs speed, and tucking makes it harder to turn.
 - A missed gate adds 3 seconds and lets the yeti gain 5 metres. A clean gate gives you a short burst of speed.
 

@@ -1,6 +1,6 @@
 /* Ski Chase: menu, controls, sound and the game loop. */
 {
-  const $ = id => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), menu = $('menu'), hud = $('hud'), veil = $('veil');
+  const $ = id => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), menu = $('menu'), hero = $('hero'), poster = $('poster'), hud = $('hud'), veil = $('veil');
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)').matches;
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ski-chase-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('ski-chase-' + k, JSON.stringify(v)); } catch { /* storage blocked: play on without saving */ } } };
   const clock = t => { const n = Math.round(t * 10); return Math.floor(n / 600) + ':' + String(Math.floor(n % 600 / 10)).padStart(2, '0') + '.' + n % 10; };
@@ -58,12 +58,12 @@
   function describe() {
     const P = Sim.PISTES[opts.piste], best = bests[key()];
     $('about').textContent = (opts.mode === 'slalom' ? `${P.length.toLocaleString('en-GB')} m with gates. Ski between each pair of poles. Miss one and you lose ${Sim.GATE_PENALTY} seconds, and the yeti gets closer.`
-      : `${P.length.toLocaleString('en-GB')} m to the lodge. Dodge the trees, rocks, snowmen and novices, and get there before the yeti gets you.`) + (best ? ` Your best is ${clock(best)}.` : '');
+      : `${P.length.toLocaleString('en-GB')} m to the lodge. Dodge the trees, rocks, snowmen and novices, and get there before the yeti gets you.`) + { blue: '', red: ' Steeper and faster, with ice at the edges.', black: ' Steep and very fast, with ice all over: you can’t turn or brake on it.' }[opts.piste] + (best ? ` Your best is ${clock(best)}.` : '');
   }
   function showMenu() {
     g = null; paused = over = false; menu.hidden = false; hud.hidden = veil.hidden = true; if (wind) wind.gain.value = 0;
     for (const n of ['mode', 'piste']) for (const r of document.getElementsByName(n)) r.checked = r.value === opts[n];
-    describe(); paint();
+    describe(); view.hidden = true; paint();
   }
   $('setup').addEventListener('change', e => { opts[e.target.name] = e.target.value; store.set('last', opts); describe(); });
   $('setup').addEventListener('submit', e => { e.preventDefault(); begin(); });
@@ -73,7 +73,7 @@
   function begin() {
     g = Sim.create({ ...opts, seed: Math.floor(Math.random() * 2 ** 31) });
     fx = { t: 0, camX: 0, shake: 0, trail: [], puffs: [], top: 0, right: 0 };
-    paused = over = false; letGo(); menu.hidden = veil.hidden = true; hud.hidden = false; document.activeElement?.blur(); measure(); clearCall(); say(opts.mode === 'slalom' ? 'Through the gates!' : 'Go!'); tune([392, 392, 587]);
+    paused = over = false; letGo(); menu.hidden = veil.hidden = true; view.hidden = false; size(); hud.hidden = false; document.activeElement?.blur(); measure(); clearCall(); say(opts.mode === 'slalom' ? 'Through the gates!' : 'Go!'); tune([392, 392, 587]);
   }
   function measure() { if (!g) return; const r = $('tools').getBoundingClientRect(); fx.top = r.bottom; fx.right = Math.max(0, W - r.right - 10); }
   const clearCall = () => { clearTimeout(callTimer); $('call').classList.remove('on'); };
@@ -84,6 +84,7 @@
   const ON = {
     crash(e) { say(CRASH[e.what]); fx.shake = 1; puff(e.x, e.y, 26, 1.3); thump(420, .5, .9); tone(190, 60, .35, .3, 'triangle'); },
     snowman(e) { say('Snow in your face!'); fx.shake = .4; puff(e.x, e.y, 34, 1.5); thump(1500, .3, .6); },
+    ice() { say('Ice!'); if (ready()) { tone(1900, 1300, .3, .05, 'sawtooth'); tone(2600, 1700, .22, .04, 'sawtooth'); } },
     jump() { say('Air time!'); tone(260, 720, .4, .16); },
     land() { puff(g.me.x, g.me.y, 16); thump(600, .22, .5); },
     gate(e) { tone(700 + Math.min(e.streak, 10) * 45, 900 + Math.min(e.streak, 10) * 45, .18, .16, 'triangle'); if (e.streak % 5 === 0) say(e.streak + ' gates in a row!'); },
@@ -122,14 +123,14 @@
     const me = g.me; fx.t += dt; fx.shake = Math.max(0, fx.shake - dt * 2.5);
     Sim.step(g, dt, g.state === 'run' ? input() : {});
     for (const e of g.events.splice(0)) ON[e.type]?.(e);
-    const next = g.gates.find(q => q.state === 'ahead'), wide = W / Scene.metres(W, H), room = Math.max(0, Sim.HALF + 5 - wide / 2);
+    const next = g.gates.find(q => q.state === 'ahead'), wide = W / Scene.metres(W, H, g.piste), room = Math.max(0, Sim.HALF + 5 - wide / 2);
     const aim = Sim.clamp(next ? me.x * .6 + next.x * .4 : me.x + Math.sin(me.h) * 1.5, -room, room);
     fx.camX += (Sim.clamp(aim, me.x - wide * .3, me.x + wide * .3) - fx.camX) * Math.min(1, dt * 4);
     fx.trail.push(me.z > 0 || me.down ? { gap: true, y: me.y } : { x: me.x, y: me.y, c: Math.cos(me.h) }); while (fx.trail[0].y < me.y - 18) fx.trail.shift();
     if (!me.z && !me.down && g.state !== 'caught' && Math.abs(me.h) > .5 && me.v > 5) puff(me.x - Math.sin(me.h) * .5, me.y, Math.random() < .5 ? 1 : 2, .5);
     if (g.yeti.awake && g.yeti.v && !g.yeti.snack && Math.random() < dt * 14) puff(g.yeti.x, g.yeti.y, 2, .7);
     for (const p of fx.puffs) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 14 * dt; } fx.puffs = fx.puffs.filter(p => p.life > 0);
-    if (ready() && wind) { const run = g.state === 'caught' || me.down || me.z ? 0 : me.v / 21; wind.gain.setTargetAtTime(run * (.05 + Math.abs(me.h) * .1), ac.currentTime, .06); wind.f.frequency.setTargetAtTime(500 + run * 900 + Math.abs(me.h) * 900, ac.currentTime, .06); }
+    if (ready() && wind) { const run = g.state === 'caught' || me.down || me.z ? 0 : Math.min(1.2, me.v / 21); wind.gain.setTargetAtTime(run * (.05 + Math.abs(me.h) * .1), ac.currentTime, .06); wind.f.frequency.setTargetAtTime(500 + run * 900 + Math.abs(me.h) * 900, ac.currentTime, .06); }
     const gap = me.y - g.yeti.y; if (g.state === 'run' && g.yeti.awake && gap < 26) { fx.beat = (fx.beat || 0) - dt; if (fx.beat <= 0) { fx.beat = .22 + gap * .018; tone(85, 42, .16, .5); } }
     $('time').textContent = clock(g.time + g.missed * Sim.GATE_PENALTY); $('left').textContent = Math.max(0, Math.ceil(g.length - me.y)).toLocaleString('en-GB') + ' m to go' + (g.mode === 'slalom' ? `, ${g.clean}/${g.gates.length} gates` : '');
     if (g.state !== 'run' && g.since > (g.state === 'caught' ? 1.7 : 2.4)) { if (wind) wind.gain.setTargetAtTime(0, ac.currentTime, .05); result(); }
@@ -140,13 +141,24 @@
     if (!over) update(dt); else return;
     Scene.run(ctx, W, H, dpr, g, fx, calm.matches);
   }
-  // The menu picture is still, so it is painted only when the window changes.
+  // The menu has a picture of its own, so nothing from the last run can show behind it.
   function paint() {
-    if (g) { Scene.run(ctx, W, H, dpr, g, fx, true); return; }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const side = W > H && W >= 640, box = $('setup').getBoundingClientRect(); Scene.poster(ctx, side ? W - box.width : W, side ? H : Math.max(260, Math.min(H, box.top + menu.scrollTop + 4)));
+    const w = hero.clientWidth, h = hero.clientHeight; if (menu.hidden || !w || !h) return;
+    const d = Math.min(2, devicePixelRatio || 1), k = poster.getContext('2d'), title = $('title'); poster.width = Math.round(w * d); poster.height = Math.round(h * d);
+    k.setTransform(d, 0, 0, d, 0, 0); Scene.poster(k, w, h, title.offsetTop + title.offsetHeight);
   }
-  function size() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); view.width = Math.round(W * dpr); view.height = Math.round(H * dpr); measure(); paint(); }
-  addEventListener('resize', size); document.fonts?.ready.then(() => { if (!g) size(); });
+  // On iPhones a Home Screen app can be told it is shorter than the screen, by the height of the status bar. Stretch over the gap.
+  function stretch() {
+    const probe = $('inset').offsetHeight, tall = innerHeight >= innerWidth, full = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), gap = full - innerHeight;
+    document.documentElement.style.setProperty('--extra', (navigator.standalone === true && gap > 0 && gap <= probe + 1 ? gap : 0) + 'px');
+  }
+  function size() {
+    stretch(); if (view.hidden) return;
+    W = view.clientWidth; H = view.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); const w = Math.round(W * dpr), h = Math.round(H * dpr);
+    if (view.width !== w || view.height !== h) { view.width = w; view.height = h; } measure(); if (g && fx) Scene.run(ctx, W, H, dpr, g, fx, true);
+  }
+  const watch = new ResizeObserver(() => { size(); paint(); }); watch.observe(hero); watch.observe(view);
+  addEventListener('resize', size); document.fonts?.ready.then(paint);
   showSound(); showMenu(); size(); requestAnimationFrame(frame);
   window.SkiChase = { get run() { return g; }, tone };   // the birthday present plays its tune through this
 }

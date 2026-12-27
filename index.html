@@ -18,10 +18,11 @@
 <script>/* wrapped until it has been opened on this device */ let open = false; try { open = localStorage.getItem('ski-chase-unwrapped') === '1'; } catch { /* storage blocked */ } if (!open) document.documentElement.classList.add('gifting');</script>
 </head>
 <body>
-<canvas id="view" aria-hidden="true"></canvas>
+<canvas id="view" aria-hidden="true" hidden></canvas>
+<i id="inset" aria-hidden="true"></i>
 
 <main id="menu">
-  <h1>Ski Chase</h1>
+  <div id="hero"><canvas id="poster" aria-hidden="true"></canvas><h1 id="title">Ski Chase</h1></div>
   <form id="setup">
     <fieldset>
       <legend>Game</legend>

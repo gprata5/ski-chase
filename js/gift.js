@@ -24,7 +24,7 @@
   const drawParty = () => canvas($('party'), 8.6, (k, h) => { k.translate(0, h - .4); balloon(k, -2.75, -7.1, '4', '#e4322b', '#b3201c', -1.7, -5); balloon(k, 2.75, -7.1, '0', '#1f6fd6', '#174f9c', 1.7, -5); Scene.yeti(k, { t: 0, mode: 'cheer' }); hat(k); });
 
   function size() {
-    const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
+    const d = Math.min(2, devicePixelRatio || 1); W = gift.clientWidth; H = gift.clientHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
     flakes = Array.from({ length: Math.min(120, Math.round(W * H / 9000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6, s: 18 + Math.random() * 50, p: Math.random() * 6 }));
     drawPeek(); if (!card.hidden) drawParty();
   }

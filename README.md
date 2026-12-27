@@ -7,6 +7,8 @@ A skiing game for the browser. Ski to the bottom of the mountain before the yeti
 
 Each has a blue, red and black piste. They get longer, busier and faster, and every run is a new mountain.
 
+It is a 40th birthday present for Matt, so it opens gift-wrapped. **Wrap the present up again** on the menu brings the wrapping back.
+
 ## Play
 
 Open `index.html` in a browser. There is nothing to install or build.
@@ -35,6 +37,7 @@ Best times are kept in your browser.
 - `js/sim.js`: the mountain, skier and yeti rules, with no page access
 - `js/scene.js`: all the drawing
 - `js/game.js`: menu, controls, sound and the game loop
+- `js/gift.js` and `css/gift.css`: the birthday wrapping and card
 - `js/install.js` and `sw.js`: the install bar and offline play
 - `fonts/`: Titan One and Barlow, under the SIL Open Font License
 

@@ -148,5 +148,5 @@
   function size() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); view.width = Math.round(W * dpr); view.height = Math.round(H * dpr); measure(); paint(); }
   addEventListener('resize', size); document.fonts?.ready.then(() => { if (!g) size(); });
   showSound(); showMenu(); size(); requestAnimationFrame(frame);
-  window.SkiChase = { get run() { return g; } };   // for the browser checks
+  window.SkiChase = { get run() { return g; }, tone };   // the birthday present plays its tune through this
 }

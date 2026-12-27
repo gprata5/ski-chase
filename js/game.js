@@ -10,10 +10,28 @@
 
   /* sound: all made on the spot, nothing to download */
   let ac = null, out, noise, wind;
+  /* A silent, looping track. While a media element is playing, iPhones treat the page as a media player, so silent mode
+     no longer mutes the game. The audioSession request alone isn't honoured everywhere. */
+  let quiet = null;
+  function silentTrack() {
+    const n = 8000, v = new DataView(new ArrayBuffer(44 + n)), put = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);           // 8-bit silence, one second
+    let bin = ''; for (let i = 0; i < v.byteLength; i++) bin += String.fromCharCode(v.getUint8(i));
+    const a = new Audio('data:audio/wav;base64,' + btoa(bin)); a.loop = true; a.setAttribute('playsinline', ''); a.disableRemotePlayback = true; return a;
+  }
+  /* Only while there is something to hear (a run, or the birthday present), so it doesn't hold up your music the rest of the time. */
+  function holdSound() {
+    const on = !muted && !document.hidden && (!!g && !paused || document.documentElement.classList.contains('gifting'));
+    try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch { /* not supported */ }
+    try { if (on) { quiet = quiet || silentTrack(); if (quiet.paused) quiet.play()?.catch?.(() => {}); } else quiet?.pause(); } catch { /* no media playback available */ }
+  }
   function wake() {
+    holdSound();
     if (muted) return;
     try {
-      if (!ac) {
+      if (!ac || ac.state === 'closed') {
         ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.connect(ac.destination);
         noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         const s = ac.createBufferSource(), f = ac.createBiquadFilter(); wind = ac.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .6; wind.gain.value = 0; s.connect(f).connect(wind).connect(out); s.start(); wind.f = f;
@@ -21,7 +39,7 @@
       if (ac.state !== 'running') ac.resume()?.catch?.(() => {});
     } catch { ac = null; /* no audio available */ }
   }
-  for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake, true);
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);
   const ready = () => ac && !muted && ac.state === 'running';
   function fade(src, vol, len, wait) { const a = ac.createGain(), t = ac.currentTime + wait; a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(vol, t + .01); a.gain.exponentialRampToValueAtTime(.0001, t + len); src.connect(a).connect(out); src.start(t); src.stop(t + len + .05); }
   function tone(from, to, len, vol = .2, type = 'sine', wait = 0) { if (!ready()) return; const o = ac.createOscillator(), t = ac.currentTime + wait; o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len); fade(o, vol, len, wait); }
@@ -63,7 +81,7 @@
   function showMenu() {
     g = null; paused = over = false; menu.hidden = false; hud.hidden = veil.hidden = true; if (wind) wind.gain.value = 0;
     for (const n of ['mode', 'piste']) for (const r of document.getElementsByName(n)) r.checked = r.value === opts[n];
-    describe(); view.hidden = true; paint();
+    if (quiet) holdSound(); describe(); view.hidden = true; paint();
   }
   $('setup').addEventListener('change', e => { opts[e.target.name] = e.target.value; store.set('last', opts); describe(); });
   $('setup').addEventListener('submit', e => { e.preventDefault(); begin(); });
@@ -73,7 +91,7 @@
   function begin() {
     g = Sim.create({ ...opts, seed: Math.floor(Math.random() * 2 ** 31) });
     fx = { t: 0, camX: 0, shake: 0, trail: [], puffs: [], top: 0, right: 0 };
-    paused = over = false; letGo(); menu.hidden = veil.hidden = true; view.hidden = false; size(); hud.hidden = false; document.activeElement?.blur(); measure(); clearCall(); say(opts.mode === 'slalom' ? 'Through the gates!' : 'Go!'); tune([392, 392, 587]);
+    paused = over = false; wake(); letGo(); menu.hidden = veil.hidden = true; view.hidden = false; size(); hud.hidden = false; document.activeElement?.blur(); measure(); clearCall(); say(opts.mode === 'slalom' ? 'Through the gates!' : 'Go!'); tune([392, 392, 587]);
   }
   function measure() { if (!g) return; const r = $('tools').getBoundingClientRect(); fx.top = r.bottom; fx.right = Math.max(0, W - r.right - 10); }
   const clearCall = () => { clearTimeout(callTimer); $('call').classList.remove('on'); };
@@ -112,12 +130,12 @@
     $('facts').replaceChildren(...rows.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
     veil.hidden = false; $('again').focus({ preventScroll: true });
   }
-  function pause() { if (!playing() || g.state !== 'run') return; paused = true; letGo(); if (wind) wind.gain.value = 0; card('Paused', 'The yeti is waiting politely.', [], 'Keep skiing'); }
-  function resume() { paused = false; veil.hidden = true; letGo(); document.activeElement?.blur(); }
+  function pause() { if (!playing() || g.state !== 'run') return; paused = true; holdSound(); letGo(); if (wind) wind.gain.value = 0; card('Paused', 'The yeti is waiting politely.', [], 'Keep skiing'); }
+  function resume() { paused = false; wake(); veil.hidden = true; letGo(); document.activeElement?.blur(); }
   $('pause').onclick = pause; $('again').onclick = () => paused ? resume() : begin(); $('quit').onclick = showMenu;
   const showSound = () => { $('sound').textContent = muted ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', String(!muted)); };
-  $('sound').onclick = () => { muted = !muted; store.set('muted', muted); if (muted && wind) wind.gain.value = 0; else wake(); showSound(); measure(); $('sound').blur(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); ac?.suspend?.()?.catch?.(() => {}); } });
+  $('sound').onclick = () => { muted = !muted; store.set('muted', muted); if (muted && wind) wind.gain.value = 0; wake(); showSound(); measure(); $('sound').blur(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); holdSound(); ac?.suspend?.()?.catch?.(() => {}); } });
 
   function update(dt) {
     const me = g.me; fx.t += dt; fx.shake = Math.max(0, fx.shake - dt * 2.5);
@@ -160,5 +178,5 @@
   const watch = new ResizeObserver(() => { size(); paint(); }); watch.observe(hero); watch.observe(view);
   addEventListener('resize', size); document.fonts?.ready.then(paint);
   showSound(); showMenu(); size(); requestAnimationFrame(frame);
-  window.SkiChase = { get run() { return g; }, tone };   // the birthday present plays its tune through this
+  window.SkiChase = { get run() { return g; }, get held() { return !!quiet && !quiet.paused; }, tone };   // the birthday present plays its tune through this
 }

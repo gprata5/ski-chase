@@ -1,7 +1,7 @@
 /* Keeps a copy of the game on the phone so it opens with no signal.
    VERSION is a fingerprint of the files below. After changing any of them run `node tools/version.js`,
    or installed copies will keep the old game. A test checks it. */
-const VERSION = '311ef41b58';
+const VERSION = '51cc9d4830';
 const FILES = [
   'index.html', 'manifest.webmanifest', 'css/style.css', 'css/gift.css',
   'js/sim.js', 'js/scene.js', 'js/game.js', 'js/gift.js', 'js/install.js',

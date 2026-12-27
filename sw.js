@@ -1,10 +1,10 @@
 /* Keeps a copy of the game on the phone so it opens with no signal.
    VERSION is a fingerprint of the files below. After changing any of them run `node tools/version.js`,
    or installed copies will keep the old game. A test checks it. */
-const VERSION = 'eb3205fbe3';
+const VERSION = 'cca010dca3';
 const FILES = [
-  'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/sim.js', 'js/scene.js', 'js/game.js', 'js/install.js',
+  'index.html', 'manifest.webmanifest', 'css/style.css', 'css/gift.css',
+  'js/sim.js', 'js/scene.js', 'js/game.js', 'js/gift.js', 'js/install.js',
   'fonts/titan-one.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-700.woff2',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ];

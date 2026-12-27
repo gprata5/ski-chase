@@ -39,6 +39,8 @@ On a hosted site, the game is stored on your device the first time you open it, 
 - Turning costs speed, and tucking makes it harder to turn.
 - A missed gate adds 3 seconds and lets the yeti gain 5 metres. A clean gate gives you a short burst of speed.
 
+On an iPhone the game's sound plays even in silent mode, and pauses other music during a run. Tap **Sound on** during a run to turn it off.
+
 Best times are kept in your browser.
 
 ## Code
